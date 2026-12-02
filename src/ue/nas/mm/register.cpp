@@ -239,6 +239,13 @@ EProcRc NasMm::sendMobilityRegistration(ERegUpdateCause updateCause)
     //    isDefaultNssai ? nas::EDefaultConfiguredNssaiIndication::CREATED_FROM_DEFAULT_CONFIGURED_NSSAI
     //                   : nas::EDefaultConfiguredNssaiIndication::NOT_CREATED_FROM_DEFAULT_CONFIGURED_NSSAI;
 
+    // Assign ngKSI from the existing NAS security context.
+    if (m_usim->m_currentNsCtx)
+    {
+        request->nasKeySetIdentifier.tsc = m_usim->m_currentNsCtx->tsc;
+        request->nasKeySetIdentifier.ksi = m_usim->m_currentNsCtx->ngKsi;
+    }
+
     // Send the message
     auto rc = sendNasMessage(*request);
     if (rc != EProcRc::OK)
