@@ -67,6 +67,8 @@ static void RemoveCleartextIEs(nas::PlainMmMessage &msg, OctetString &&nasMsgCon
         {
             regReq.nasMessageContainer = nas::IENasMessageContainer{};
             regReq.nasMessageContainer->data = std::move(nasMsgContainer);
+            // Requested NSSAI belongs in the ciphered NAS container, not the outer request.
+            regReq.requestedNSSAI = std::nullopt;
         }
 
         regReq.nonCurrentNgKsi = std::nullopt;
