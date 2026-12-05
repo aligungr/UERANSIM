@@ -52,6 +52,9 @@ class NasMm
     std::unique_ptr<nas::DeRegistrationRequestUeOriginating> m_lastDeregistrationRequest{};
     // Indicates that last registration request was sent without a NAS security context
     bool m_lastRegWithoutNsc{};
+    // Indicates that the network has established secure exchange of NAS messages on the current NAS signalling
+    // connection, by a SECURITY MODE COMMAND or a message protected with the current context (TS 24.501 §4.4.4.2)
+    bool m_secureExchange{};
     // Indicates the last de-registration cause
     EDeregCause m_lastDeregCause{};
     // Indicates the last service request cause

@@ -24,14 +24,36 @@ static bool IsInitialNasMessage(const nas::PlainMmMessage &msg)
            msgType == nas::EMessageType::SERVICE_REQUEST;
 }
 
-static bool IsAcceptedWithoutIntegrity(const nas::PlainMmMessage &msg)
+// TS 24.501 §4.4.4.2: the messages the UE takes without integrity protection until the network has established secure
+// exchange of NAS messages, as in certain situations the network sends them before security can be activated.
+static bool IsAcceptedWithoutIntegrity(const nas::PlainMmMessage &msg,
+                                       const nas::DeRegistrationRequestUeOriginating *lastDeregistrationRequest)
 {
-    auto msgType = msg.messageType;
-    return msgType == nas::EMessageType::IDENTITY_REQUEST || msgType == nas::EMessageType::AUTHENTICATION_REQUEST ||
-           msgType == nas::EMessageType::AUTHENTICATION_RESULT || msgType == nas::EMessageType::AUTHENTICATION_REJECT ||
-           msgType == nas::EMessageType::REGISTRATION_REJECT ||
-           msgType == nas::EMessageType::DEREGISTRATION_ACCEPT_UE_ORIGINATING ||
-           msgType == nas::EMessageType::SERVICE_REJECT;
+    switch (msg.messageType)
+    {
+    case nas::EMessageType::IDENTITY_REQUEST:
+        return ((const nas::IdentityRequest &)msg).identityType.value == nas::EIdentityType::SUCI;
+    case nas::EMessageType::AUTHENTICATION_REQUEST:
+    case nas::EMessageType::AUTHENTICATION_RESULT:
+    case nas::EMessageType::AUTHENTICATION_REJECT:
+        return true;
+    case nas::EMessageType::REGISTRATION_REJECT: {
+        // Not with cause #76, #78, #81 or #82.
+        int cause = static_cast<int>(((const nas::RegistrationReject &)msg).mmCause.value);
+        return cause != 76 && cause != 78 && cause != 81 && cause != 82;
+    }
+    case nas::EMessageType::SERVICE_REJECT: {
+        // Not with cause #76 or #78.
+        int cause = static_cast<int>(((const nas::ServiceReject &)msg).mmCause.value);
+        return cause != 76 && cause != 78;
+    }
+    case nas::EMessageType::DEREGISTRATION_ACCEPT_UE_ORIGINATING:
+        // Only for a de-registration that is not for switch off.
+        return lastDeregistrationRequest &&
+               lastDeregistrationRequest->deRegistrationType.switchOff == nas::ESwitchOff::NORMAL_DE_REGISTRATION;
+    default:
+        return false;
+    }
 }
 
 static bool HasNonCleartext(const nas::PlainMmMessage &msg)
@@ -215,17 +237,28 @@ void NasMm::receiveNasMessage(const nas::NasMessage &msg)
 
     if (mmMsg.sht == nas::ESecurityHeaderType::NOT_PROTECTED)
     {
-        // If any NAS signalling message is received as not integrity protected even though the secure exchange of NAS
-        // messages has been established by the network, then the NAS shall discard this message
-        if (m_usim->m_currentNsCtx && !IsAcceptedWithoutIntegrity((const nas::PlainMmMessage &)mmMsg))
+        auto &plainMsg = (const nas::PlainMmMessage &)mmMsg;
+
+        // TS 24.501 §4.4.4.2: once the network has established secure exchange of NAS messages on the connection, the
+        // UE discards every message that is not integrity protected; until then, all but a few. Without a current
+        // context there is nothing to check a protected message with, so the exchange is not established then,
+        // whatever happened earlier on the connection.
+        if (m_secureExchange && m_usim->m_currentNsCtx)
         {
             m_logger->err(
                 "Not integrity protected NAS message received after security establishment. Ignoring received "
                 "NAS message");
             return;
         }
+        if (!IsAcceptedWithoutIntegrity(plainMsg, m_lastDeregistrationRequest.get()))
+        {
+            m_logger->err(
+                "Not integrity protected NAS message received before security establishment. Ignoring received "
+                "NAS message");
+            return;
+        }
 
-        receiveMmMessage((const nas::PlainMmMessage &)mmMsg);
+        receiveMmMessage(plainMsg);
         return;
     }
 
@@ -291,6 +324,7 @@ void NasMm::receiveNasMessage(const nas::NasMessage &msg)
     catch (const nas::NasDecodeError &e)
     {
         // The message passed the integrity check, but what it protects does not decode.
+        m_secureExchange = true;
         receiveUndecodableMessage(e);
         return;
     }
@@ -300,6 +334,9 @@ void NasMm::receiveNasMessage(const nas::NasMessage &msg)
         sendMmStatus(nas::EMmCause::MAC_FAILURE);
         return;
     }
+
+    // Integrity protected with the current context: the network has established secure exchange on the connection.
+    m_secureExchange = true;
 
     auto &innerMsg = *decrypted;
     if (innerMsg.epd == nas::EExtendedProtocolDiscriminator::MOBILITY_MANAGEMENT_MESSAGES)

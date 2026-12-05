@@ -397,6 +397,9 @@ void NasMm::onSwitchCmState(ECmState oldState, ECmState newState)
         m_usim->m_resStar = {};
         m_timers->t3516.stop();
 
+        // Secure exchange of NAS messages is established per NAS signalling connection (TS 24.501 §4.4.4.2).
+        m_secureExchange = false;
+
         // "Timer T3512 is reset and started with its initial value, when the UE changes from 5GMM-CONNECTED over 3GPP
         // access to 5GMM-IDLE mode over 3GPP access"
         m_timers->t3512.start();

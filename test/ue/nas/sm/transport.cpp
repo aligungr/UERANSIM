@@ -17,9 +17,10 @@
 #include <utils/octet_string.hpp>
 #include <utils/octet_view.hpp>
 
-// TS 24.501 §7: what the UE does with a 5GSM message in a DL NAS TRANSPORT that it cannot take as it is. Each test
-// starts from a UE that has sent its initial registration request over an RRC connection and taken the network's
-// security mode command, and so takes the downlink NAS the network protects.
+// TS 24.501 §7: what the UE does with a 5GSM message in a DL NAS TRANSPORT that it cannot take as it is. The tests
+// start from a UE that has sent its initial registration request over an RRC connection and taken the network's
+// security mode command, and so takes the downlink NAS the network protects; the last one shows why (TS 24.501
+// §4.4.4.2).
 
 static void Register(UeNasHarness &ue, FakeAmf &amf)
 {
@@ -182,4 +183,17 @@ TEST_CASE("ue/nas/sm/transport: a PDU SESSION RELEASE COMMAND without a mandator
     CHECK_EQ(complete->pti, 7);
     REQUIRE(complete->smCause.has_value());
     CHECK_EQ(complete->smCause->value, nas::ESmCause::INVALID_MANDATORY_INFORMATION);
+}
+
+TEST_CASE("ue/nas/sm/transport: before security mode control, a 5GSM message in an unprotected DL NAS TRANSPORT is "
+          "discarded")
+{
+    UeNasHarness ue;
+    ue.selectCell();
+    ue.connectionSetup();
+    ue.takeUplinkNas();
+
+    // The 5GSM message of an unknown type that the first test has answered with 5GSM STATUS #97 (TS 24.501 §4.4.4.2).
+    ue.receive(DlNasTransport("2e0507c0"));
+    CHECK(ue.takeUplinkNas().empty());
 }

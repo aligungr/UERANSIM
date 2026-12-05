@@ -225,6 +225,9 @@ void NasMm::receiveSecurityModeCommand(const nas::SecurityModeCommand &msg)
     if (whichCtx == 1)
         m_usim->m_currentNsCtx = std::make_unique<NasSecurityContext>(nsCtx->deepCopy());
 
+    // The network has established secure exchange of NAS messages on the connection (TS 24.501 §4.4.4.2).
+    m_secureExchange = true;
+
     // ============================ Handle EAP-Success message if any. ============================
 
     if (msg.eapMessage.has_value() && msg.eapMessage->eap)
