@@ -161,6 +161,11 @@ void UeNasHarness::setUacResult(EUacResult result)
     m_uacResult = result;
 }
 
+const UeConfig &UeNasHarness::config() const
+{
+    return m_config;
+}
+
 const std::string &UeNasHarness::mmState() const
 {
     return m_mmState;

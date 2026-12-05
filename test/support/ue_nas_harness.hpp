@@ -65,6 +65,8 @@ class UeNasHarness : private app::INodeListener
     // What the UAC checks of NAS are answered from now on.
     void setUacResult(nr::ue::EUacResult result);
 
+    [[nodiscard]] const nr::ue::UeConfig &config() const;
+
     // The states NAS reported last, as ToJson() writes them.
     [[nodiscard]] const std::string &mmState() const;
     [[nodiscard]] const std::string &mmSubState() const;
