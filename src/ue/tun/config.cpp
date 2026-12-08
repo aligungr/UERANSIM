@@ -51,6 +51,22 @@ static char namespacesToDelete[MAX_INTERFACE_COUNT][MAX_NAMESPACE_NAME_LEN];
 static int namespacesToDeleteCount = 0;
 static int initialized = 0;
 
+// The error for a TUNSETIFF the kernel refused, which it does to a process without CAP_NET_ADMIN: it says how to run
+// the UE so that it may create the device.
+static LibError TunSetIffError(int err)
+{
+    if (err != EPERM)
+        return LibError("ioctl(TUNSETIFF)", err);
+
+    std::string msg = "ioctl(TUNSETIFF) " + std::string{strerror(err)} + ". ";
+    if (geteuid() == 0)
+        msg += "The UE runs as root but lacks CAP_NET_ADMIN: grant it (for a container, '--cap-add NET_ADMIN')";
+    else
+        msg += "Please run the UE with 'sudo'. Without root, give it CAP_NET_ADMIN and use '--no-routing-config' "
+               "without 'useNamespace'";
+    return LibError(msg);
+}
+
 static int ExecOutput(const char *cmd, std::string &output)
 {
     char buffer[128];
@@ -469,7 +485,7 @@ int AllocateTun(const char *ifPrefix, char **allocatedName, const char *nsName, 
     int fd;
 
     if ((fd = open("/dev/net/tun", O_RDWR)) < 0)
-        throw LibError("Open failure /dev/net/tun");
+        throw LibError("Open failure /dev/net/tun", errno);
 
     memset(&ifr, 0, sizeof(ifr));
 
@@ -479,8 +495,9 @@ int AllocateTun(const char *ifPrefix, char **allocatedName, const char *nsName, 
 
     if (ioctl(fd, TUNSETIFF, (void *)&ifr) < 0)
     {
+        int err = errno;
         close(fd);
-        throw LibError("ioctl(TUNSETIFF)", errno);
+        throw TunSetIffError(err);
     }
 
     strcpy(tunName, ifr.ifr_name);
