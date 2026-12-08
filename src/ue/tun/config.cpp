@@ -204,13 +204,15 @@ static void InitializeTunHandling()
     initialized = 1;
 }
 
-static const char *NextInterfaceName(const std::string &prefix)
+// The first free name of the form <prefix><number>, or "" when there is none or it would not fit an interface name.
+static std::string NextInterfaceName(const std::string &prefix)
 {
     std::set<std::string> names;
 
     struct ifaddrs *addrs, *tmp;
 
-    getifaddrs(&addrs);
+    if (getifaddrs(&addrs) != 0)
+        return {};
     tmp = addrs;
 
     while (tmp)
@@ -226,10 +228,12 @@ static const char *NextInterfaceName(const std::string &prefix)
     for (int i = 0; i < MAX_INTERFACE_COUNT; i++)
     {
         std::string name = prefix + std::to_string(i);
+        if (name.size() >= IFNAMSIZ)
+            return {};
         if (!names.count(name))
-            return strdup(name.c_str());
+            return name;
     }
-    return nullptr;
+    return {};
 }
 
 static void TunSetIpAndUp(const char *ifName, const char *ipAddr, const char *netmask, int mtu)
@@ -454,12 +458,12 @@ int AllocateTun(const char *ifPrefix, char **allocatedName, const char *nsName, 
     if (useNamespace)
         InitializeTunHandling();
 
-    const char *ifName = NextInterfaceName(ifPrefix);
-    if (!ifName)
-        throw LibError("TUN interface name could not be allocated.", errno);
+    const std::string ifName = NextInterfaceName(ifPrefix);
+    if (ifName.empty())
+        throw LibError("TUN interface name could not be allocated.");
 
     char tunName[IFNAMSIZ];
-    strcpy(tunName, ifName);
+    strcpy(tunName, ifName.c_str());
 
     ifreq ifr{};
     int fd;
@@ -480,8 +484,11 @@ int AllocateTun(const char *ifPrefix, char **allocatedName, const char *nsName, 
     }
 
     strcpy(tunName, ifr.ifr_name);
-    if (strcmp(tunName, ifName) != 0)
+    if (ifName != tunName)
+    {
+        close(fd);
         throw LibError("TUN interface name could not be allocated.");
+    }
 
     if (useNamespace)
     {
