@@ -173,9 +173,8 @@ class LinkedList
         auto cursor = getFirst();
         while (cursor != nullptr)
         {
-            T *value = remove(cursor);
+            T *value = removeAndIncrement(cursor);
             delete value;
-            cursor = cursor->getNext();
         }
     }
 
