@@ -407,12 +407,12 @@ void NasMm::receiveAuthenticationRequest5gAka(const nas::AuthenticationRequest &
 
 void NasMm::receiveAuthenticationResult(const nas::AuthenticationResult &msg)
 {
-    if (msg.abba.has_value())
+    if (msg.abba.has_value() && m_usim->m_nonCurrentNsCtx)
         m_usim->m_nonCurrentNsCtx->keys.abba = msg.abba->rawData.copy();
 
-    if (msg.eapMessage.eap->code == eap::ECode::SUCCESS)
+    if (msg.eapMessage.eap && msg.eapMessage.eap->code == eap::ECode::SUCCESS)
         receiveEapSuccessMessage(*msg.eapMessage.eap);
-    else if (msg.eapMessage.eap->code == eap::ECode::FAILURE)
+    else if (msg.eapMessage.eap && msg.eapMessage.eap->code == eap::ECode::FAILURE)
         receiveEapFailureMessage(*msg.eapMessage.eap);
     else
         m_logger->warn("Network sent EAP with an inconvenient type in Authentication Result, ignoring EAP IE.");
