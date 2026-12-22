@@ -36,6 +36,7 @@ class RlsUdpTask : public NtsTask
     NtsTask *m_ctlTask;
     uint64_t m_sti;
     Vector3 m_phyLocation;
+    rls::SimSsb m_ssb;
     int64_t m_lastLoop;
     std::unordered_map<uint64_t, int> m_stiToUe;
     std::unordered_map<int, UeInfo> m_ueMap;

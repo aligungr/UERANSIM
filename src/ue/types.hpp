@@ -21,6 +21,8 @@
 #include <lib/app/monitor.hpp>
 #include <lib/app/ue_ctl.hpp>
 #include <lib/nas/nas.hpp>
+#include <lib/rls/rls_pdu.hpp>
+#include <lib/rrc/measurement.hpp>
 #include <utils/common_types.hpp>
 #include <utils/json.hpp>
 #include <utils/locked.hpp>
@@ -40,6 +42,9 @@ class UserEquipment;
 struct UeCellDesc
 {
     int dbm{};
+    rls::SimSsb ssb{};
+    int64_t sib1Received{};
+    rrc::measurement::A4State a4{};
 
     struct
     {
@@ -52,6 +57,7 @@ struct UeCellDesc
     {
         bool hasSib1 = false;
         bool isReserved = false;
+        bool operatorReserved = false;
         int64_t nci = 0;
         int tac = 0;
         Plmn plmn;

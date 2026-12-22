@@ -10,8 +10,10 @@
 
 #include <set>
 
+#include <gnb/rrc/measurement.hpp>
 #include <lib/app/monitor.hpp>
 #include <lib/asn/utils.hpp>
+#include <lib/rls/rls_pdu.hpp>
 #include <utils/common_types.hpp>
 #include <utils/logger.hpp>
 #include <utils/network.hpp>
@@ -144,6 +146,7 @@ struct NgapUeContext
 struct RrcUeContext
 {
     const int ueId{};
+    MeasurementSession measurements{};
 
     int64_t initialId = -1; // 39-bit value, or -1
     bool isInitialIdSTmsi{}; // TMSI-part-1 or a random value
@@ -337,6 +340,9 @@ struct GnbConfig
     std::string name{};
     EPagingDrx pagingDrx{};
     Vector3 phyLocation{};
+    rls::SimSsb ssb{};
+    rrc::measurement::Profile measurements{};
+    int measTimeoutMs{2000};
 
     [[nodiscard]] inline uint32_t getGnbId() const
     {

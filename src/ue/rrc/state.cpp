@@ -40,6 +40,8 @@ void UeRrcTask::switchState(ERrcState state)
 {
     ERrcState oldState = m_state;
     m_state = state;
+    if (state != ERrcState::RRC_CONNECTED)
+        clearMeasurements();
 
     m_logger->info("UE switches to state [%s]", ToJson(state).str().c_str());
 

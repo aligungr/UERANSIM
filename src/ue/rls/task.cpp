@@ -53,6 +53,7 @@ void UeRlsTask::onLoop()
             auto m = std::make_unique<NmUeRlsToRrc>(NmUeRlsToRrc::SIGNAL_CHANGED);
             m->cellId = w.cellId;
             m->dbm = w.dbm;
+            m->ssb = w.ssb;
             m_base->rrcTask->push(std::move(m));
             break;
         }
@@ -78,7 +79,16 @@ void UeRlsTask::onLoop()
             break;
         }
         case NmUeRlsToRls::TRANSMISSION_FAILURE: {
-            m_logger->debug("transmission failure [%d]", w.pduList.size());
+            m_logger->debug("transmission failure [%zu]", w.pduList.size());
+            for (const auto &pdu : w.pduList)
+            {
+                if (!(pdu.id & NmUeRrcToRls::A4_PDU))
+                    continue;
+                auto m = std::make_unique<NmUeRlsToRrc>(NmUeRlsToRrc::TRANSMISSION_FAILURE);
+                m->cellId = pdu.endPointId;
+                m->pduId = pdu.id;
+                m_base->rrcTask->push(std::move(m));
+            }
             break;
         }
         default: {

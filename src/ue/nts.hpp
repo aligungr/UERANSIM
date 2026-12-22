@@ -116,6 +116,9 @@ struct NmUeNasToRrc : NtsMessage
 
 struct NmUeRrcToRls : NtsMessage
 {
+    // Reserve the upper half of the local RLS ID space for A4 delivery tracking.
+    static constexpr uint32_t A4_PDU = 1u << 31;
+
     enum PR
     {
         ASSIGN_CURRENT_CELL,
@@ -154,12 +157,17 @@ struct NmUeRlsToRrc : NtsMessage
     {
         DOWNLINK_RRC_DELIVERY,
         SIGNAL_CHANGED,
+        TRANSMISSION_FAILURE,
         RADIO_LINK_FAILURE
     } present;
 
     // DOWNLINK_RRC_DELIVERY
     // SIGNAL_CHANGED
+    // TRANSMISSION_FAILURE
     int cellId{};
+
+    // TRANSMISSION_FAILURE
+    uint32_t pduId{};
 
     // DOWNLINK_RRC_DELIVERY
     rrc::RrcChannel channel{};
@@ -167,6 +175,7 @@ struct NmUeRlsToRrc : NtsMessage
 
     // SIGNAL_CHANGED
     int dbm{};
+    rls::SimSsb ssb{};
 
     // RADIO_LINK_FAILURE
     rls::ERlfCause rlfCause{};
@@ -284,6 +293,7 @@ struct NmUeRlsToRls : NtsMessage
 
     // SIGNAL_CHANGED
     int dbm{};
+    rls::SimSsb ssb{};
 
     // UPLINK_DATA
     // DOWNLINK_DATA

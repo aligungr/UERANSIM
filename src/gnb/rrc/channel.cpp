@@ -53,7 +53,7 @@ void GnbRrcTask::handleUplinkRrc(int ueId, rrc::RrcChannel channel, const OctetS
         if (pdu == nullptr)
             m_logger->err("RRC UL-DCCH PDU decoding failed.");
         else
-            receiveRrcMessage(ueId, pdu);
+            receiveRrcMessage(ueId, pdu, rrcPdu);
         asn::Free(asn_DEF_ASN_RRC_UL_DCCH_Message, pdu);
         break;
     }
@@ -177,7 +177,7 @@ void GnbRrcTask::receiveRrcMessage(int ueId, ASN_RRC_UL_CCCH1_Message *msg)
     // TODO
 }
 
-void GnbRrcTask::receiveRrcMessage(int ueId, ASN_RRC_UL_DCCH_Message *msg)
+void GnbRrcTask::receiveRrcMessage(int ueId, ASN_RRC_UL_DCCH_Message *msg, const OctetString &wire)
 {
     if (msg->message.present != ASN_RRC_UL_DCCH_MessageType_PR_c1)
         return;
@@ -188,9 +188,12 @@ void GnbRrcTask::receiveRrcMessage(int ueId, ASN_RRC_UL_DCCH_Message *msg)
     case ASN_RRC_UL_DCCH_MessageType__c1_PR_NOTHING:
         return;
     case ASN_RRC_UL_DCCH_MessageType__c1_PR_measurementReport:
-        break; // TODO
+        if (wire.length() <= 128 && rrc::encode::EncodeS(asn_DEF_ASN_RRC_UL_DCCH_Message, msg) == wire)
+            receiveMeasurement(ueId, *c1->choice.measurementReport, wire);
+        break;
     case ASN_RRC_UL_DCCH_MessageType__c1_PR_rrcReconfigurationComplete:
-        break; // TODO
+        receiveMeasComplete(ueId, *c1->choice.rrcReconfigurationComplete);
+        break;
     case ASN_RRC_UL_DCCH_MessageType__c1_PR_rrcSetupComplete:
         receiveRrcSetupComplete(ueId, *c1->choice.rrcSetupComplete);
         break;

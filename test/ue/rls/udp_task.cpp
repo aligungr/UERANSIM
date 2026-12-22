@@ -13,7 +13,10 @@
 
 #include <ext/doctest/doctest.h>
 #include <lib/rls/rls_pdu.hpp>
+#include <test/support/fake_clock.hpp>
+#include <test/support/nts_driver.hpp>
 #include <ue/nts.hpp>
+#include <ue/rls/ctl_task.hpp>
 #include <ue/rls/udp_task.hpp>
 #include <ue/types.hpp>
 #include <utils/constants.hpp>
@@ -125,11 +128,67 @@ TEST_CASE_FIXTURE(UdpTaskFixture, "ue/rls/udp_task: a heartbeat ack from anywher
     CHECK_FALSE(ctlTask.next());
 }
 
+TEST_CASE_FIXTURE(UdpTaskFixture, "ue/rls/udp_task: loss of SSB metadata propagates at unchanged power")
+{
+    auto ack = std::make_unique<rls::RlsHeartBeatAck>(gnbSti);
+    ack->dbm = -50;
+    ack->ssb = {33, 632640};
+    udpTask->receiveRlsPdu(gnbAddress, std::move(ack));
+    auto original = ctlTask.next();
+    REQUIRE(original);
+    CHECK_EQ(original->ssb.pci, 33);
+    udpTask->receiveRlsPdu(gnbAddress, HeartBeatAck(gnbSti, -50));
+    auto fallback = ctlTask.next();
+    REQUIRE(fallback);
+    CHECK_EQ(fallback->cellId, original->cellId);
+    CHECK_EQ(fallback->ssb.pci, -1);
+    udpTask->receiveRlsPdu(gnbAddress, HeartBeatAck(gnbSti, -50));
+    CHECK_FALSE(ctlTask.next());
+}
+
 TEST_CASE_FIXTURE(UdpTaskFixture, "ue/rls/udp_task: a cell's messages are taken only from its own address")
 {
     udpTask->receiveRlsPdu(gnbAddress, HeartBeatAck(gnbSti, -50));
     REQUIRE(ctlTask.next());
 
     udpTask->receiveRlsPdu(otherAddress, RrcPdu(gnbSti));
+    CHECK_FALSE(ctlTask.next());
+}
+
+TEST_CASE_FIXTURE(UdpTaskFixture, "ue/rls: only an unacknowledged A4 delivery times out")
+{
+    FakeClock clock;
+    RlsControlTask control{&base, &shCtx};
+    control.initialize(&ctlTask, udpTask.get());
+    NtsTaskDriver::start(control);
+
+    // No cell is connected to the UDP task. Simulate an ACK for just one
+    // tracked report. A retry with ID zero never requests another ACK.
+    auto send = [&](uint32_t id) {
+        auto msg = std::make_unique<NmUeRlsToRls>(NmUeRlsToRls::UPLINK_RRC);
+        msg->cellId = 1;
+        msg->pduId = id;
+        msg->rrcChannel = rrc::RrcChannel::UL_DCCH;
+        control.push(std::move(msg));
+    };
+    send(NmUeRrcToRls::A4_PDU | 1);
+    send(NmUeRrcToRls::A4_PDU | 2);
+    send(0);
+    auto ack = std::make_unique<rls::RlsPduTransmissionAck>(gnbSti);
+    ack->pduIds.push_back(NmUeRrcToRls::A4_PDU | 1);
+    auto msg = std::make_unique<NmUeRlsToRls>(NmUeRlsToRls::RECEIVE_RLS_MESSAGE);
+    msg->cellId = 1;
+    msg->msg = std::move(ack);
+    control.push(std::move(msg));
+    NtsTaskDriver::runUntilIdle(control);
+    CHECK_FALSE(ctlTask.next());
+    clock.advance(4501);
+    NtsTaskDriver::runUntilIdle(control);
+    auto failure = ctlTask.next();
+    REQUIRE(failure);
+    REQUIRE_EQ(failure->present, NmUeRlsToRls::TRANSMISSION_FAILURE);
+    REQUIRE_EQ(failure->pduList.size(), 1);
+    CHECK_EQ(failure->pduList.front().id, (NmUeRrcToRls::A4_PDU | 2));
+    CHECK_EQ(failure->pduList.front().endPointId, 1);
     CHECK_FALSE(ctlTask.next());
 }

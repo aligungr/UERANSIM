@@ -16,16 +16,13 @@ namespace nr::gnb
 
 RrcUeContext *GnbRrcTask::createUe(int id)
 {
-    auto *ctx = new RrcUeContext(id);
-    m_ueCtx[id] = ctx;
-    return ctx;
+    return &m_ueCtx.try_emplace(id, id).first->second;
 }
 
 RrcUeContext *GnbRrcTask::tryFindUe(int id)
 {
-    if (m_ueCtx.count(id))
-        return m_ueCtx[id];
-    return nullptr;
+    auto it = m_ueCtx.find(id);
+    return it == m_ueCtx.end() ? nullptr : &it->second;
 }
 
 RrcUeContext *GnbRrcTask::findUe(int id)

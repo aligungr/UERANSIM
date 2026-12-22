@@ -29,6 +29,7 @@ class RlsUdpTask : public NtsTask
         int64_t lastSeen{};
         int dbm{};
         int cellId{};
+        bool hasSsb{};
     };
 
   private:
@@ -56,7 +57,7 @@ class RlsUdpTask : public NtsTask
 
   private:
     void sendRlsPdu(const InetAddress &addr, const rls::RlsMessage &msg);
-    void onSignalChangeOrLost(int cellId);
+    void onSignalChangeOrLost(int cellId, rls::SimSsb ssb = {});
     void heartbeatCycle(uint64_t time, const Vector3 &simPos);
 
   public:

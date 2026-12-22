@@ -27,6 +27,8 @@ struct GnbCliCommand
         AMF_LIST,
         AMF_INFO,
         UE_LIST,
+        MEAS_REPORTS,
+        NEIGHBORS,
         UE_COUNT,
         UE_RELEASE_REQ,
     } present;

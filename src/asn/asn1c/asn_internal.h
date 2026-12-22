@@ -11,6 +11,17 @@
 
 #include "asn_application.h"	/* Application-visible API */
 
+#if defined(__SANITIZE_ADDRESS__)
+#define ASN_WITH_ASAN 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define ASN_WITH_ASAN 1
+#endif
+#endif
+#ifdef ASN_WITH_ASAN
+#include <sanitizer/asan_interface.h>
+#endif
+
 #ifndef	__NO_ASSERT_H__		/* Include assert.h only for internal use. */
 #include <assert.h>		/* for assert() macro */
 #endif
@@ -130,12 +141,20 @@ static int CC_NOTUSED
 ASN__STACK_OVERFLOW_CHECK(const asn_codec_ctx_t *ctx) {
 	if(ctx && ctx->max_stack_size) {
 
-		/* ctx MUST be allocated on the stack */
-		ptrdiff_t usedstack = ((const char *)ctx - (const char *)&ctx);
-		if(usedstack > 0) usedstack = -usedstack; /* grows up! */
-
-		/* double negative required to avoid int wrap-around */
-		if(usedstack < -(ptrdiff_t)ctx->max_stack_size) {
+		uintptr_t base = (uintptr_t)ctx;
+		uintptr_t here = (uintptr_t)&ctx;
+#ifdef ASN_WITH_ASAN
+		/* ASan may put either local on its fake stack. Measure the
+		 * distance between the corresponding real stack frames. */
+		void *stack = __asan_get_current_fake_stack();
+		if(stack) {
+			void *outer = __asan_addr_is_in_fake_stack(stack, (void *)ctx, 0, 0);
+			void *inner = __asan_addr_is_in_fake_stack(stack, &ctx, 0, 0);
+			if(outer) base = (uintptr_t)outer;
+			if(inner) here = (uintptr_t)inner;
+		}
+#endif
+		if((base > here ? base - here : here - base) > ctx->max_stack_size) {
 			ASN_DEBUG("Stack limit %ld reached",
 				(long)ctx->max_stack_size);
 			return -1;

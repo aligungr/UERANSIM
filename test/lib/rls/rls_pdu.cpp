@@ -23,6 +23,40 @@ static std::unique_ptr<rls::RlsMessage> EncodeAndDecode(const rls::RlsMessage &m
     return rls::DecodeRlsMessage(OctetView{stream});
 }
 
+TEST_CASE("lib/rls/rls_pdu: SSB information is optional and local receipt time stays local")
+{
+    rls::RlsHeartBeatAck ack{42};
+    ack.dbm = -83;
+    OctetString legacy;
+    rls::EncodeRlsMessage(ack, legacy);
+    CHECK_EQ(legacy.length(), 17);
+    auto original = rls::DecodeRlsMessage(OctetView{legacy});
+    REQUIRE(original);
+    CHECK_EQ(static_cast<rls::RlsHeartBeatAck &>(*original).ssb.pci, -1);
+
+    ack.ssb = {1007, 632640, 123};
+    auto parsed = EncodeAndDecode(ack);
+    REQUIRE(parsed);
+    auto &received = static_cast<rls::RlsHeartBeatAck &>(*parsed);
+    CHECK_EQ(received.dbm, ack.dbm);
+    CHECK_EQ(received.ssb.pci, 1007);
+    CHECK_EQ(received.ssb.arfcn, 632640);
+    CHECK_EQ(received.ssb.received, 0);
+    ack.ssb.pci = 1008;
+    CHECK_FALSE(EncodeAndDecode(ack));
+    ack.ssb = {0, 3279166, 0};
+    CHECK_FALSE(EncodeAndDecode(ack));
+    auto future = legacy.copy();
+    future.appendOctet4(0x53534202);
+    future.appendOctet4(1234);
+    auto fallback = rls::DecodeRlsMessage(OctetView{future});
+    REQUIRE(fallback);
+    CHECK_EQ(static_cast<rls::RlsHeartBeatAck &>(*fallback).dbm, -83);
+    CHECK_EQ(static_cast<rls::RlsHeartBeatAck &>(*fallback).ssb.pci, -1);
+    legacy.appendOctet4(0x53534201);
+    CHECK_FALSE(rls::DecodeRlsMessage(OctetView{legacy}));
+}
+
 TEST_CASE("lib/rls/rls_pdu: a message can be deleted through RlsMessage")
 {
     // The decoder hands every message out as a std::unique_ptr<RlsMessage>, and the NTS messages keep it that way.

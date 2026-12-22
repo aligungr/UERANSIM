@@ -77,6 +77,8 @@ void UeRrcTask::onLoop()
             setTimer(TIMER_ID_MACHINE_CYCLE, TIMER_PERIOD_MACHINE_CYCLE);
             performCycle();
         }
+        else if (w.timerId == TIMER_ID_A4)
+            evaluateMeasurements();
         break;
     }
     default:

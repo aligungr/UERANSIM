@@ -1,0 +1,16 @@
+# Loopback-only neighbor for the example in measurements.md.
+# It broadcasts system information and stays barred for access (no AMF).
+mcc: '001'
+mnc: '01'
+nci: '0x123456789'
+idLength: 32
+tac: 42
+linkIp: 127.0.0.10
+ngapIp: 127.0.0.10
+gtpIp: 127.0.0.10
+amfConfigs: []
+slices: []
+ignoreStreamIds: true
+rlsPci: 33
+rlsSsbArfcn: 632640
+rlsPositionX: 83

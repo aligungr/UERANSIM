@@ -29,7 +29,7 @@ GnbRrcTask::GnbRrcTask(TaskBase *base) : m_base{base}, m_ueCtx{}, m_tidCounter{}
 
 void GnbRrcTask::onStart()
 {
-    setTimer(TIMER_ID_SI_BROADCAST, TIMER_PERIOD_SI_BROADCAST);
+    setTimer(TIMER_ID_SI_BROADCAST, m_config->ssb.pci >= 0 ? 2000 : TIMER_PERIOD_SI_BROADCAST);
 }
 
 void GnbRrcTask::onQuit()
@@ -76,8 +76,13 @@ void GnbRrcTask::onLoop()
         auto w = dynamic_cast<NmTimerExpired &>(*msg);
         if (w.timerId == TIMER_ID_SI_BROADCAST)
         {
-            setTimer(TIMER_ID_SI_BROADCAST, TIMER_PERIOD_SI_BROADCAST);
+            setTimer(TIMER_ID_SI_BROADCAST, m_config->ssb.pci >= 0 ? 2000 : TIMER_PERIOD_SI_BROADCAST);
             onBroadcastTimerExpired();
+        }
+        else if (w.timerId == TIMER_ID_MEASUREMENT)
+        {
+            for (auto &entry : m_ueCtx)
+                advanceMeasurements(entry.second);
         }
         break;
     }

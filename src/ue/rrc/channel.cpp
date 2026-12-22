@@ -116,7 +116,7 @@ void UeRrcTask::sendRrcMessage(int cellId, ASN_RRC_UL_CCCH1_Message *msg)
     m_base->rlsTask->push(std::move(m));
 }
 
-void UeRrcTask::sendRrcMessage(ASN_RRC_UL_DCCH_Message *msg)
+void UeRrcTask::sendRrcMessage(ASN_RRC_UL_DCCH_Message *msg, uint32_t pduId)
 {
     OctetString pdu = rrc::encode::EncodeS(asn_DEF_ASN_RRC_UL_DCCH_Message, msg);
     if (pdu.length() == 0)
@@ -128,6 +128,7 @@ void UeRrcTask::sendRrcMessage(ASN_RRC_UL_DCCH_Message *msg)
     auto m = std::make_unique<NmUeRrcToRls>(NmUeRrcToRls::RRC_PDU_DELIVERY);
     m->cellId = m_base->shCtx.currentCell.get<int>([](auto &value) { return value.cellId; });
     m->channel = rrc::RrcChannel::UL_DCCH;
+    m->pduId = pduId;
     m->pdu = std::move(pdu);
     m_base->rlsTask->push(std::move(m));
 }
@@ -181,6 +182,9 @@ void UeRrcTask::receiveRrcMessage(ASN_RRC_DL_DCCH_Message *msg)
     auto &c1 = msg->message.choice.c1;
     switch (c1->present)
     {
+    case ASN_RRC_DL_DCCH_MessageType__c1_PR_rrcReconfiguration:
+        receiveMeasConfig(*c1->choice.rrcReconfiguration);
+        break;
     case ASN_RRC_DL_DCCH_MessageType__c1_PR_dlInformationTransfer:
         receiveDownlinkInformationTransfer(*c1->choice.dlInformationTransfer);
         break;

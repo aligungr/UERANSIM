@@ -22,10 +22,27 @@ void UeRrcTask::handleRlsSapMessage(NmUeRlsToRrc &msg)
     {
     case NmUeRlsToRrc::SIGNAL_CHANGED: {
         handleCellSignalChange(msg.cellId, msg.dbm);
+        if (hasSignalToCell(msg.cellId))
+        {
+            auto &cell = m_cellDesc.at(msg.cellId);
+            if (cell.ssb.pci != msg.ssb.pci || cell.ssb.arfcn != msg.ssb.arfcn ||
+                msg.ssb.received - cell.ssb.received > 2000)
+            {
+                cell.sib1Received = 0;
+                cell.a4 = {};
+            }
+            cell.ssb = msg.ssb;
+        }
+        evaluateMeasurements();
         break;
     }
     case NmUeRlsToRrc::DOWNLINK_RRC_DELIVERY: {
         handleDownlinkRrc(msg.cellId, msg.channel, msg.pdu);
+        break;
+    }
+    case NmUeRlsToRrc::TRANSMISSION_FAILURE: {
+        if (isActiveCell(msg.cellId))
+            evaluateMeasurements({}, msg.pduId);
         break;
     }
     case NmUeRlsToRrc::RADIO_LINK_FAILURE: {

@@ -48,6 +48,36 @@ static nr::gnb::GnbConfig *ReadConfigYaml()
     result->gnbIdLength = yaml::GetInt32(config, "idLength", 22, 32);
     result->tac = yaml::GetInt32(config, "tac", 0, 0xFFFFFF);
 
+    bool measure = yaml::HasField(config, "rlsMeasArfcn");
+    if (measure || yaml::HasField(config, "rlsPci") || yaml::HasField(config, "rlsSsbArfcn") ||
+        yaml::HasField(config, "rlsPositionX"))
+    {
+        result->ssb.pci = yaml::GetInt32(config, "rlsPci", 0, 1007);
+        result->ssb.arfcn = yaml::GetInt32(config, "rlsSsbArfcn", 0, 3279165);
+        result->phyLocation.x = yaml::GetInt32(config, "rlsPositionX", -100000, 100000);
+    }
+    auto &profile = result->measurements;
+    if (measure)
+    {
+        if (config["rlsMeasArfcn"].IsSequence())
+            profile.frequencies = config["rlsMeasArfcn"].as<std::vector<int>>();
+        else
+            profile.frequencies.push_back(yaml::GetInt32(config, "rlsMeasArfcn", 0, 3279165));
+        if (yaml::HasField(config, "rlsA4ThresholdDbm"))
+            profile.thresholdDbm = yaml::GetInt32(config, "rlsA4ThresholdDbm", -156, -30);
+        if (yaml::HasField(config, "rlsA4HysteresisHalfDb"))
+            profile.hysteresisHalfDb = yaml::GetInt32(config, "rlsA4HysteresisHalfDb", 0, 30);
+        if (yaml::HasField(config, "rlsA4TimeToTriggerMs"))
+            profile.timeToTriggerMs = yaml::GetInt32(config, "rlsA4TimeToTriggerMs", 0, 5120);
+        if (yaml::HasField(config, "rlsMeasTimeoutMs"))
+            result->measTimeoutMs = yaml::GetInt32(config, "rlsMeasTimeoutMs", 100, 10000);
+        if (!profile.valid())
+            throw std::runtime_error("Expected 1 to 8 distinct NR-ARFCNs and a valid NR timeToTrigger");
+    }
+    else if (yaml::HasField(config, "rlsA4ThresholdDbm") || yaml::HasField(config, "rlsA4HysteresisHalfDb") ||
+             yaml::HasField(config, "rlsA4TimeToTriggerMs") || yaml::HasField(config, "rlsMeasTimeoutMs"))
+        throw std::runtime_error("RLS measurement settings require rlsMeasArfcn");
+
     result->linkIp = yaml::GetIpAddress(config, "linkIp");
     result->ngapIp = yaml::GetIpAddress(config, "ngapIp");
     result->gtpIp = yaml::GetIpAddress(config, "gtpIp");
