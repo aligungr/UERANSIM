@@ -130,6 +130,8 @@ void GnbRrcTask::receiveRrcSetupComplete(int ueId, const ASN_RRC_RRCSetupComplet
     w->sTmsi = ue->sTmsi;
 
     m_base->ngapTask->push(std::move(w));
+    if (!m_config->measurements.frequencies.empty() && !ue->measurements.configured && !ue->measurements.deadline)
+        configureMeasurements(*ue);
 }
 
 } // namespace nr::gnb

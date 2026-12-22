@@ -53,7 +53,7 @@ void RlsControlTask::onLoop()
         switch (w.present)
         {
         case NmUeRlsToRls::SIGNAL_CHANGED:
-            handleSignalChange(w.cellId, w.dbm);
+            m_mainTask->push(std::move(msg));
             break;
         case NmUeRlsToRls::RECEIVE_RLS_MESSAGE:
             handleRlsMessage(w.cellId, *w.msg);
@@ -150,16 +150,11 @@ void RlsControlTask::handleRlsMessage(int cellId, rls::RlsMessage &msg)
     }
 }
 
-void RlsControlTask::handleSignalChange(int cellId, int dbm)
-{
-    auto w = std::make_unique<NmUeRlsToRls>(NmUeRlsToRls::SIGNAL_CHANGED);
-    w->cellId = cellId;
-    w->dbm = dbm;
-    m_mainTask->push(std::move(w));
-}
-
 void RlsControlTask::handleUplinkRrcDelivery(int cellId, uint32_t pduId, rrc::RrcChannel channel, OctetString &&data)
 {
+    // Optional measurement tracking must never trigger radio link failure.
+    if ((pduId & NmUeRrcToRls::A4_PDU) && m_pduMap.size() >= MAX_PDU_COUNT)
+        pduId = 0;
     if (pduId != 0)
     {
         if (m_pduMap.count(pduId))

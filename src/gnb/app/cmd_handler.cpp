@@ -126,6 +126,14 @@ void GnbCmdHandler::handleCmdImpl(NmGnbCliCommand &msg)
         }
         break;
     }
+    case app::GnbCliCommand::MEAS_REPORTS: {
+        sendResult(msg.address, m_base->rrcTask->measurementHistory());
+        break;
+    }
+    case app::GnbCliCommand::NEIGHBORS: {
+        sendResult(msg.address, m_base->rrcTask->neighbors());
+        break;
+    }
     case app::GnbCliCommand::UE_LIST: {
         Json json = Json::Arr({});
         for (auto &ue : m_base->ngapTask->m_ueCtx)

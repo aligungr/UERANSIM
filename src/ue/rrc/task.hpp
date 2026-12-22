@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <array>
 #include <memory>
 #include <thread>
 #include <unordered_map>
@@ -37,6 +38,7 @@ extern "C"
     struct ASN_RRC_RRCSetup;
     struct ASN_RRC_RRCReject;
     struct ASN_RRC_RRCRelease;
+    struct ASN_RRC_RRCReconfiguration;
     struct ASN_RRC_Paging;
     struct ASN_RRC_MIB;
     struct ASN_RRC_SIB1;
@@ -57,6 +59,15 @@ class UeRrcTask : public NtsTask
 
     /* Cell and PLMN related */
     std::unordered_map<int, UeCellDesc> m_cellDesc{};
+    static constexpr int TIMER_ID_A4 = 2;
+    rrc::measurement::Profile m_measurements{};
+    uint32_t m_nextA4PduId{};
+    std::array<uint32_t, rrc::measurement::MAX_OBJECTS> m_a4PduIds{};
+    void clearMeasurements();
+    void receiveMeasConfig(const ASN_RRC_RRCReconfiguration &msg);
+    void evaluateMeasurements(rrc::measurement::Target request = {}, uint32_t failedPdu = 0);
+    void sendMeasurementReport(rrc::measurement::Target target, const UeCellDesc &serving,
+                               const std::vector<const UeCellDesc *> &cells, uint32_t pduId = 0);
     int64_t m_lastTimePlmnSearchFailureLogged{};
 
     /* Procedure related */
@@ -86,7 +97,7 @@ class UeRrcTask : public NtsTask
     void handleDownlinkRrc(int cellId, rrc::RrcChannel channel, const OctetString &pdu);
     void sendRrcMessage(int cellId, ASN_RRC_UL_CCCH_Message *msg);
     void sendRrcMessage(int cellId, ASN_RRC_UL_CCCH1_Message *msg);
-    void sendRrcMessage(ASN_RRC_UL_DCCH_Message *msg);
+    void sendRrcMessage(ASN_RRC_UL_DCCH_Message *msg, uint32_t pduId = 0);
     void receiveRrcMessage(int cellId, ASN_RRC_BCCH_BCH_Message *msg);
     void receiveRrcMessage(int cellId, ASN_RRC_BCCH_DL_SCH_Message *msg);
     void receiveRrcMessage(int cellId, ASN_RRC_DL_CCCH_Message *msg);

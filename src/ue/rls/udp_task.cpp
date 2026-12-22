@@ -114,18 +114,18 @@ void RlsUdpTask::receiveRlsPdu(const InetAddress &addr, std::unique_ptr<rls::Rls
             m_cellIdToSti[m_cells[msg->sti].cellId] = msg->sti;
         }
 
-        int oldDbm = INT32_MIN;
-        if (m_cells.count(msg->sti))
-            oldDbm = m_cells[msg->sti].dbm;
-
-        m_cells[msg->sti].address = addr;
-        m_cells[msg->sti].lastSeen = utils::CurrentTimeMillis();
-
-        int newDbm = ((const rls::RlsHeartBeatAck &)*msg).dbm;
-        m_cells[msg->sti].dbm = newDbm;
-
-        if (oldDbm != newDbm)
-            onSignalChangeOrLost(m_cells[msg->sti].cellId);
+        auto &cell = m_cells.at(msg->sti);
+        cell.address = addr;
+        cell.lastSeen = utils::CurrentTimeMillis();
+        auto &ack = static_cast<const rls::RlsHeartBeatAck &>(*msg);
+        if (cell.dbm != ack.dbm || cell.hasSsb || ack.ssb.pci >= 0)
+        {
+            cell.dbm = ack.dbm;
+            cell.hasSsb = ack.ssb.pci >= 0;
+            auto ssb = ack.ssb;
+            ssb.received = cell.lastSeen;
+            onSignalChangeOrLost(cell.cellId, ssb);
+        }
         return;
     }
 
@@ -139,7 +139,7 @@ void RlsUdpTask::receiveRlsPdu(const InetAddress &addr, std::unique_ptr<rls::Rls
     m_ctlTask->push(std::move(w));
 }
 
-void RlsUdpTask::onSignalChangeOrLost(int cellId)
+void RlsUdpTask::onSignalChangeOrLost(int cellId, rls::SimSsb ssb)
 {
     int dbm = INT32_MIN;
     if (m_cellIdToSti.count(cellId))
@@ -151,6 +151,7 @@ void RlsUdpTask::onSignalChangeOrLost(int cellId)
     auto w = std::make_unique<NmUeRlsToRls>(NmUeRlsToRls::SIGNAL_CHANGED);
     w->cellId = cellId;
     w->dbm = dbm;
+    w->ssb = ssb;
     m_ctlTask->push(std::move(w));
 }
 

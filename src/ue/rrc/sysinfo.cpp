@@ -12,6 +12,7 @@
 #include <lib/asn/utils.hpp>
 #include <lib/rrc/encode.hpp>
 #include <ue/nas/task.hpp>
+#include <utils/common.hpp>
 
 #include <asn/rrc/ASN_RRC_MIB.h>
 #include <asn/rrc/ASN_RRC_PLMN-IdentityInfo.h>
@@ -41,15 +42,24 @@ void UeRrcTask::receiveSib1(int cellId, const ASN_RRC_SIB1 &msg)
     desc.sib1.isReserved = msg.cellAccessRelatedInfo.cellReservedForOtherUse != nullptr;
 
     auto *plmnIdentityInfo = msg.cellAccessRelatedInfo.plmn_IdentityList.list.array[0];
-    desc.sib1.nci = asn::GetBitStringLong<36>(plmnIdentityInfo->cellIdentity);
+    if (!plmnIdentityInfo->trackingAreaCode || !plmnIdentityInfo->plmn_IdentityList.list.array[0]->mcc)
+    {
+        desc.sib1Received = 0;
+        return;
+    }
+    auto nci = asn::GetBitStringLong<36>(plmnIdentityInfo->cellIdentity);
+    auto plmn = asn::rrc::GetPlmnId(*plmnIdentityInfo->plmn_IdentityList.list.array[0]);
+    if (desc.sib1.nci != nci || desc.sib1.plmn != plmn || utils::CurrentTimeMillis() - desc.sib1Received > 5000)
+        desc.a4 = {};
+    desc.sib1.nci = nci;
 
-    desc.sib1.isReserved &=
+    desc.sib1.operatorReserved =
         plmnIdentityInfo->cellReservedForOperatorUse == ASN_RRC_PLMN_IdentityInfo__cellReservedForOperatorUse_reserved;
+    desc.sib1.isReserved &= desc.sib1.operatorReserved;
 
     desc.sib1.tac = asn::GetBitStringInt<24>(*plmnIdentityInfo->trackingAreaCode);
 
-    auto plmnIdentity = plmnIdentityInfo->plmn_IdentityList.list.array[0];
-    desc.sib1.plmn = asn::rrc::GetPlmnId(*plmnIdentity);
+    desc.sib1.plmn = plmn;
 
 
     // The UAC_BarringInfoSetList is optional
@@ -68,6 +78,8 @@ void UeRrcTask::receiveSib1(int cellId, const ASN_RRC_SIB1 &msg)
     }
 
     desc.sib1.hasSib1 = true;
+    desc.sib1Received = utils::CurrentTimeMillis();
+    evaluateMeasurements();
 
     updateAvailablePlmns();
 }

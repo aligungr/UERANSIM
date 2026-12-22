@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <deque>
 #include <memory>
 #include <thread>
 #include <unordered_map>
@@ -30,6 +31,8 @@ extern "C"
 
     struct ASN_RRC_RRCSetupRequest;
     struct ASN_RRC_RRCSetupComplete;
+    struct ASN_RRC_RRCReconfigurationComplete;
+    struct ASN_RRC_MeasurementReport;
     struct ASN_RRC_ULInformationTransfer;
 }
 
@@ -45,8 +48,18 @@ class GnbRrcTask : public NtsTask
     GnbConfig *m_config;
     std::unique_ptr<Logger> m_logger;
 
-    std::unordered_map<int, RrcUeContext *> m_ueCtx;
+    std::unordered_map<int, RrcUeContext> m_ueCtx;
     int m_tidCounter;
+    static constexpr int TIMER_ID_MEASUREMENT = 2;
+    NeighborTable m_neighbors{};
+    int64_t m_reportSequence{};
+    std::deque<std::string> m_reports{};
+    void configureMeasurements(RrcUeContext &ue, MeasurementSession::Request request = {});
+    void advanceMeasurements(RrcUeContext &ue);
+    void receiveMeasComplete(int ueId, const ASN_RRC_RRCReconfigurationComplete &msg);
+    void receiveMeasurement(int ueId, const ASN_RRC_MeasurementReport &msg, const OctetString &wire);
+    std::string measurementHistory() const;
+    std::string neighbors() const;
 
     bool m_isBarred = true;
     bool m_cellReserved = false;
@@ -90,7 +103,7 @@ class GnbRrcTask : public NtsTask
     void receiveRrcMessage(int ueId, ASN_RRC_BCCH_BCH_Message *msg);
     void receiveRrcMessage(int ueId, ASN_RRC_UL_CCCH_Message *msg);
     void receiveRrcMessage(int ueId, ASN_RRC_UL_CCCH1_Message *msg);
-    void receiveRrcMessage(int ueId, ASN_RRC_UL_DCCH_Message *msg);
+    void receiveRrcMessage(int ueId, ASN_RRC_UL_DCCH_Message *msg, const OctetString &wire);
 
     /* System Information Broadcast related */
     void onBroadcastTimerExpired();

@@ -60,9 +60,18 @@ struct RlsHeartBeat : RlsMessage
     }
 };
 
+// Optional simulated SSB identity. The receive timestamp never crosses the wire.
+struct SimSsb
+{
+    int pci{-1};
+    int arfcn{-1};
+    int64_t received{};
+};
+
 struct RlsHeartBeatAck : RlsMessage
 {
     int dbm{};
+    SimSsb ssb{};
 
     explicit RlsHeartBeatAck(uint64_t sti) : RlsMessage(EMessageType::HEARTBEAT_ACK, sti)
     {

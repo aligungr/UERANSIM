@@ -150,6 +150,8 @@ static OrderedMap<std::string, CmdEntry> g_gnbCmdEntries = {
     {"amf-list", {"List all AMFs associated with the gNB", "", DefaultDesc, false}},
     {"amf-info", {"Show some status information about the given AMF", "<amf-id>", DefaultDesc, true}},
     {"ue-list", {"List all UEs associated with the gNB", "", DefaultDesc, false}},
+    {"meas-reports", {"Read recent simulated RLS UL-DCCH measurement reports", "", DefaultDesc, false}},
+    {"neighbors", {"Show NR neighbors learned from UE CGI reports", "", DefaultDesc, false}},
     {"ue-count", {"Print the total number of UEs connected the this gNB", "", DefaultDesc, false}},
     {"ue-release", {"Request a UE context release for the given UE", "<ue-id>", DefaultDesc, false}},
 };
@@ -195,6 +197,14 @@ static std::unique_ptr<GnbCliCommand> GnbCliParseImpl(const std::string &subCmd,
         if (cmd->amfId <= 0)
             CMD_ERR("Invalid AMF ID")
         return cmd;
+    }
+    else if (subCmd == "meas-reports")
+    {
+        return std::make_unique<GnbCliCommand>(GnbCliCommand::MEAS_REPORTS);
+    }
+    else if (subCmd == "neighbors")
+    {
+        return std::make_unique<GnbCliCommand>(GnbCliCommand::NEIGHBORS);
     }
     else if (subCmd == "ue-list")
     {

@@ -33,6 +33,12 @@ void EncodeRlsMessage(const RlsMessage &msg, OctetString &stream)
     {
         auto &m = (const RlsHeartBeatAck &)msg;
         stream.appendOctet4(m.dbm);
+        if (m.ssb.pci >= 0)
+        {
+            stream.appendOctet4(0x53534201); // SSB v1: PCI, NR-ARFCN
+            stream.appendOctet2(m.ssb.pci);
+            stream.appendOctet4(m.ssb.arfcn);
+        }
     }
     else if (msg.msgType == EMessageType::PDU_TRANSMISSION)
     {
@@ -96,6 +102,17 @@ std::unique_ptr<RlsMessage> DecodeRlsMessage(const OctetView &stream)
             return nullptr;
         auto res = std::make_unique<RlsHeartBeatAck>(sti);
         res->dbm = stream.read4I();
+        // An unknown trailer carries no usable SSB metadata. The legacy power
+        // sample is still valid. Enforce exact length for the version we know.
+        if (stream.remainingSize() >= 4 && stream.read4UI() == 0x53534201)
+        {
+            if (stream.remainingSize() != 6)
+                return nullptr;
+            res->ssb.pci = stream.read2I();
+            res->ssb.arfcn = stream.read4I();
+            if (res->ssb.pci > 1007 || res->ssb.arfcn < 0 || res->ssb.arfcn > 3279165)
+                return nullptr;
+        }
         return res;
     }
     else if (msgType == EMessageType::PDU_TRANSMISSION)

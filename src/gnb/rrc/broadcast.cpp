@@ -110,6 +110,8 @@ void GnbRrcTask::onBroadcastTimerExpired()
 void GnbRrcTask::triggerSysInfoBroadcast()
 {
     auto *mib = ConstructMibMessage(m_isBarred, m_intraFreqReselectAllowed);
+    if (m_config->ssb.pci >= 0)
+        mib->message.choice.mib->subCarrierSpacingCommon = ASN_RRC_MIB__subCarrierSpacingCommon_scs30or120;
     auto *sib1 = ConstructSib1Message(m_cellReserved, m_config->tac, m_config->nci, m_config->plmn, m_aiBarringSet);
 
     sendRrcMessage(mib);

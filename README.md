@@ -30,6 +30,8 @@ On the other hand, UERANSIM does not fully provide physical layer. 5G-NR radio i
 
 You can find the documentation on [UERANSIM Wiki](https://github.com/aligungr/UERANSIM/wiki).
 
+See [NR neighbor measurements over RLS](config/measurements.md) for an example of A4 reporting and CGI acquisition.
+
 And, please make sure that you have always the [latest](https://github.com/aligungr/UERANSIM/releases) UERANSIM.
 
 ## Contributing
