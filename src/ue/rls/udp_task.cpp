@@ -33,7 +33,10 @@ RlsUdpTask::RlsUdpTask(TaskBase *base, RlsSharedContext *shCtx, const std::vecto
 {
     m_logger = base->logBase->makeUniqueLogger(base->config->getLoggerPrefix() + "rls-udp");
 
-    m_server = std::make_unique<udp::UdpServer>();
+    if (base->config->linkIp.has_value())
+        m_server = std::make_unique<udp::UdpServer>(*base->config->linkIp, 0);
+    else
+        m_server = std::make_unique<udp::UdpServer>();
 
     for (auto &ip : searchSpace)
         m_searchSpace.emplace_back(ip, cons::RadioLinkPort);

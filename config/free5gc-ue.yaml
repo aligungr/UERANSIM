@@ -41,6 +41,10 @@ nsNamePrefix: 'ueransim'
 gnbSearchList:
   - 127.0.0.1
 
+# Local IP address of the UE for Radio Link Simulation (optional). It has to be an address of this host, of the same
+# IP version as the gNBs in gnbSearchList. Without it, the OS selects the source address.
+# linkIp: 127.0.0.1
+
 # UAC Access Identities Configuration
 uacAic:
   mps: false
