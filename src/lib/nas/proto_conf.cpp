@@ -15,9 +15,12 @@ bool nas::ProtocolConfigurationOptions::IsProtocolId(int id)
     return id == 0xC021 || id == 0xC023 || id == 0xC223 || id == 0x8021;
 }
 
+// TS 24.008 10.5.6.3, NOTE of figure 10.5.136
 bool nas::ProtocolConfigurationOptions::IsTwoOctetLengthContainerId(int id, bool isUplink)
 {
-    return !isUplink && (id == 0x0023 || id == 0x0024 || id == 0x0030);
+    if (id == 0x0041 || id == 0x0051 || id == 0x0056)
+        return true;
+    return !isUplink && (id == 0x0023 || id == 0x0024 || id == 0x0030 || id == 0x0031 || id == 0x0032);
 }
 
 OctetString nas::ProtocolConfigurationOptions::encode()
