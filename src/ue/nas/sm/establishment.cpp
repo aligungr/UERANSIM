@@ -8,10 +8,13 @@
 
 #include "sm.hpp"
 #include <algorithm>
+#include <cctype>
 #include <lib/nas/proto_conf.hpp>
 #include <lib/nas/utils.hpp>
+#include <stdexcept>
 #include <ue/app/task.hpp>
 #include <ue/nas/mm/mm.hpp>
+#include <utils/common.hpp>
 
 namespace nr::ue
 {
@@ -22,6 +25,29 @@ static nas::IE5gSmCapability MakeSmCapability()
     cap.rqos = nas::EReflectiveQoS::NOT_SUPPORTED;
     cap.mh6pdu = nas::EMultiHomedIPv6PduSession::NOT_SUPPORTED;
     return cap;
+}
+
+// The IMS well-known DNN of GSMA IR.92 and NG.114
+static bool IsImsDnn(const std::optional<std::string> &dnn)
+{
+    if (!dnn.has_value())
+        return false;
+    std::string lower = *dnn;
+    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return std::tolower(c); });
+    return lower == "ims";
+}
+
+// The P-CSCF IPv4 addresses in the extended protocol configuration options of the network, in the order given, which is
+// the order of preference (TS 24.008 10.5.6.3A and 10.5.6.3, TS 24.229 U.2.2.1)
+static std::vector<std::string> PcscfIpv4Addresses(const nas::IEExtendedProtocolConfigurationOptions &epco)
+{
+    std::vector<std::string> addresses{};
+    auto options = epco.options.copy();
+    auto pco = nas::ProtocolConfigurationOptions::Decode(options.data(), static_cast<size_t>(options.length()), false);
+    for (auto &item : pco->additionalParams)
+        if (item->id == nas::EProtocolConfigId::CONT_ID_DOWN_P_CSCF_IPV4_ADDRESS && item->content.length() == 4)
+            addresses.push_back(utils::OctetStringToIp(item->content));
+    return addresses;
 }
 
 static nas::IEIntegrityProtectionMaximumDataRate MakeIntegrityMaxRate(const IntegrityMaxDataRateConfig &config)
@@ -95,6 +121,7 @@ void NasSm::sendEstablishmentRequest(const SessionConfig &config)
     ps->sessionAmbr = {};
     ps->authorizedQoSFlowDescriptions = {};
     ps->pduAddress = {};
+    ps->pcscfAddresses = {};
     ps->uplinkPending = false;
 
     /* Make PCO */
@@ -103,6 +130,10 @@ void NasSm::sendEstablishmentRequest(const SessionConfig &config)
         nas::EProtocolConfigId::CONT_ID_UP_IP_ADDRESS_ALLOCATION_VIA_NAS_SIGNALLING, true, OctetString::Empty()));
     opt.additionalParams.push_back(std::make_unique<nas::ProtocolConfigurationItem>(
         nas::EProtocolConfigId::CONT_ID_DOWN_DNS_SERVER_IPV4_ADDRESS, true, OctetString::Empty()));
+    // On the PDU session for IMS, the UE asks for the P-CSCF addresses (TS 24.229 U.2.2.1, method II)
+    if (IsImsDnn(config.apn))
+        opt.additionalParams.push_back(std::make_unique<nas::ProtocolConfigurationItem>(
+            nas::EProtocolConfigId::CONT_ID_UP_P_CSCF_IPV4_ADDRESS_REQUEST, true, OctetString::Empty()));
 
     nas::IEExtendedProtocolConfigurationOptions iePco{};
     iePco.configurationProtocol = nas::EConfigurationProtocol::PPP;
@@ -169,6 +200,21 @@ void NasSm::receiveEstablishmentAccept(const nas::PduSessionEstablishmentAccept 
         pduSession->pduAddress = nas::utils::DeepCopyIe(*msg.pduAddress);
     else
         pduSession->pduAddress = {};
+
+    pduSession->pcscfAddresses = {};
+    if (msg.extendedProtocolConfigurationOptions.has_value())
+    {
+        try
+        {
+            pduSession->pcscfAddresses = PcscfIpv4Addresses(*msg.extendedProtocolConfigurationOptions);
+        }
+        catch (const std::out_of_range &)
+        {
+            m_logger->warn("Malformed extended protocol configuration options in PduSessionEstablishmentAccept");
+        }
+    }
+    for (auto &address : pduSession->pcscfAddresses)
+        m_logger->info("P-CSCF address of PDU session[%d]: %s", pduSession->psi, address.c_str());
 
     auto statusUpdate = std::make_unique<NmUeStatusUpdate>(NmUeStatusUpdate::SESSION_ESTABLISHMENT);
     statusUpdate->pduSession = pduSession;

@@ -156,6 +156,17 @@ std::vector<std::unique_ptr<nas::NasMessage>> UeNasHarness::takeUplinkNas()
     return uplink;
 }
 
+std::vector<std::unique_ptr<NmUeStatusUpdate>> UeNasHarness::takeStatusUpdates()
+{
+    std::vector<std::unique_ptr<NmUeStatusUpdate>> updates;
+    while (auto msg = NtsTaskDriver::take(*m_appTask))
+    {
+        if (msg->msgType == NtsMessageType::UE_STATUS_UPDATE)
+            updates.emplace_back(static_cast<NmUeStatusUpdate *>(msg.release()));
+    }
+    return updates;
+}
+
 void UeNasHarness::setUacResult(EUacResult result)
 {
     m_uacResult = result;

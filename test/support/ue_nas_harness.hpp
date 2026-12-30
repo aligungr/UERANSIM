@@ -61,6 +61,8 @@ class UeNasHarness : private app::INodeListener
     std::vector<std::unique_ptr<nr::ue::NmUeNasToRrc>> takeToRrc();
     // The uplink NAS messages among what NAS has sent the RRC since the last call, decoded.
     std::vector<std::unique_ptr<nas::NasMessage>> takeUplinkNas();
+    // The status updates NAS has sent the app since the last call, oldest first.
+    std::vector<std::unique_ptr<nr::ue::NmUeStatusUpdate>> takeStatusUpdates();
 
     // What the UAC checks of NAS are answered from now on.
     void setUacResult(nr::ue::EUacResult result);
