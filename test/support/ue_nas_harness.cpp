@@ -123,6 +123,15 @@ void UeNasHarness::receive(const OctetString &nasPdu)
     deliver(std::move(msg));
 }
 
+void UeNasHarness::sendUplinkData(int psi)
+{
+    auto msg = std::make_unique<NmUeAppToNas>(NmUeAppToNas::UPLINK_DATA_DELIVERY);
+    msg->psi = psi;
+    msg->data = OctetString::FromHex("00"); // NAS does not look into it
+    m_nasTask->push(std::move(msg));
+    runNas();
+}
+
 void UeNasHarness::advance(int64_t ms)
 {
     // From one timer of the NAS task to the next, so that each falls due when, and in the order, it would. A timer is
