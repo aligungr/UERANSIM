@@ -54,6 +54,12 @@ class UeNasHarness : private app::INodeListener
     void receive(const nas::NasMessage &msg);
     void receive(const OctetString &nasPdu);
 
+    /* What the app tells NAS. */
+
+    // An uplink packet of PDU session psi, as the TUN interface hands it over. Only for a UE in CM-IDLE: in
+    // CM-CONNECTED NAS hands the packet to the RLS task, which the harness does not have.
+    void sendUplinkData(int psi);
+
     // Moves time on by ms, and lets NAS handle what falls due on the way.
     void advance(int64_t ms);
 

@@ -423,6 +423,13 @@ void NasMm::receiveServiceReject(const nas::ServiceReject &msg)
         setN1Capability(false);
     }
 
+    // A reject that takes the UE to 5GMM-DEREGISTERED ends its registration. Release the PDU sessions locally, as a
+    // de-registration does, so that the configured sessions are established again after the next initial registration,
+    // e.g. the one cause #9 asks for (TS 24.501 5.6.1.5, see NOTE 5 there). When emergency services are involved the
+    // sessions are left alone, to preserve the emergency handling below.
+    if (m_mmState == EMmState::MM_DEREGISTERED && !hasEmergency())
+        m_sm->localReleaseAllSessions();
+
     if (cause == nas::EMmCause::UE_IDENTITY_CANNOT_BE_DERIVED_FROM_NETWORK)
     {
         if (m_lastServiceReqCause != EServiceReqCause::EMERGENCY_FALLBACK)
