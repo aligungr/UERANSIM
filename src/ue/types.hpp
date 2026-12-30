@@ -357,6 +357,7 @@ struct PduSession
     std::optional<nas::IESessionAmbr> sessionAmbr{};
     std::optional<nas::IEQoSFlowDescriptions> authorizedQoSFlowDescriptions{};
     std::optional<nas::IEPduAddress> pduAddress{};
+    std::vector<std::string> pcscfAddresses{};
 
     explicit PduSession(int psi) : psi(psi)
     {

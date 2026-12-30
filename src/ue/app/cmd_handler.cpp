@@ -211,6 +211,13 @@ void UeCmdHandler::handleCmdImpl(NmUeCliCommand &msg)
                 {"ambr", ::ToJson(pduSession->sessionAmbr)},
                 {"data-pending", pduSession->uplinkPending},
             });
+            if (!pduSession->pcscfAddresses.empty())
+            {
+                std::vector<Json> addresses{};
+                for (auto &address : pduSession->pcscfAddresses)
+                    addresses.push_back(address);
+                obj.put("p-cscf", Json::Arr(std::move(addresses)));
+            }
 
             json.put("PDU Session" + std::to_string(pduSession->psi), obj);
         }
