@@ -22,6 +22,8 @@
 #include <utils/common.hpp>
 #include <utils/concurrent_map.hpp>
 #include <utils/constants.hpp>
+#include <utils/libc_error.hpp>
+#include <utils/network.hpp>
 #include <utils/options.hpp>
 #include <utils/yaml_utils.hpp>
 #include <yaml-cpp/yaml.h>
@@ -100,6 +102,29 @@ class UeControllerTask : public NtsTask
 
 static UeControllerTask *g_controllerTask;
 
+// The RLS socket of the UE can be bound to linkIp only if it is an address of this host, and it reaches only the gNBs
+// in gnbSearchList of the same IP version.
+static void CheckLinkIp(const std::string &linkIp, const std::vector<std::string> &gnbSearchList)
+{
+    try
+    {
+        auto socket = Socket::CreateAndBindUdp({linkIp, 0});
+        socket.close();
+    }
+    catch (const LibError &e)
+    {
+        throw std::runtime_error("linkIp " + linkIp + " cannot be used: " + e.what());
+    }
+
+    int version = InetAddress{linkIp}.getIpVersion();
+    for (auto &gnb : gnbSearchList)
+    {
+        if (InetAddress{gnb, cons::RadioLinkPort}.getIpVersion() != version)
+            throw std::runtime_error("gnbSearchList entry " + gnb + " cannot be reached from linkIp " + linkIp +
+                                     ", which is of another IP version");
+    }
+}
+
 static nr::ue::UeConfig *ReadConfigYaml()
 {
     auto *result = new nr::ue::UeConfig();
@@ -114,6 +139,11 @@ static nr::ue::UeConfig *ReadConfigYaml()
 
     for (auto &gnbSearchItem : yaml::GetSequence(config, "gnbSearchList"))
         result->gnbSearchList.push_back(gnbSearchItem.as<std::string>());
+    if (yaml::HasField(config, "linkIp"))
+    {
+        result->linkIp = yaml::GetIpAddress(config, "linkIp");
+        CheckLinkIp(*result->linkIp, result->gnbSearchList);
+    }
 
     if (yaml::HasField(config, "default-nssai"))
     {
@@ -395,6 +425,7 @@ static nr::ue::UeConfig *GetConfigByUe(int ueIndex)
     c->defaultConfiguredNssai = g_refConfig->defaultConfiguredNssai;
     c->supportedAlgs = g_refConfig->supportedAlgs;
     c->gnbSearchList = g_refConfig->gnbSearchList;
+    c->linkIp = g_refConfig->linkIp;
     c->defaultSessions = g_refConfig->defaultSessions;
     c->configureRouting = g_refConfig->configureRouting;
     c->prefixLogger = g_refConfig->prefixLogger;

@@ -133,3 +133,39 @@ TEST_CASE_FIXTURE(UdpTaskFixture, "ue/rls/udp_task: a cell's messages are taken 
     udpTask->receiveRlsPdu(otherAddress, RrcPdu(gnbSti));
     CHECK_FALSE(ctlTask.next());
 }
+
+TEST_CASE("ue/rls/udp_task: with linkIp, the UE sends from that address")
+{
+    // A gNB of its own, on an address no other test uses.
+    const InetAddress gnbAddress{"127.0.0.77", cons::RadioLinkPort};
+    auto gnb = Socket::CreateAndBindUdp(gnbAddress);
+    struct CloseAtEnd
+    {
+        Socket &socket;
+        ~CloseAtEnd()
+        {
+            socket.close();
+        }
+    } closeAtEnd{gnb};
+
+    LogBase logBase{""};
+    UeConfig config{};
+    config.linkIp = "127.0.0.78";
+    TaskBase base{};
+    base.config = &config;
+    base.logBase = &logBase;
+    RlsSharedContext shCtx{};
+    ControlTaskStub ctlTask{};
+    RlsUdpTask udpTask{&base, &shCtx, std::vector<std::string>{"127.0.0.77"}};
+    udpTask.initialize(&ctlTask);
+
+    udpTask.receiveRlsPdu(gnbAddress, HeartBeatAck(0x1234, -50));
+    auto signal = ctlTask.next();
+    REQUIRE(signal);
+    udpTask.send(signal->cellId, *RrcPdu(0x1234));
+
+    uint8_t buffer[1024];
+    InetAddress from{};
+    REQUIRE_GT(gnb.receive(buffer, sizeof(buffer), 1000, from), 0);
+    CHECK_EQ(from.toString(), InetAddress{"127.0.0.78", from.getPort()}.toString());
+}
