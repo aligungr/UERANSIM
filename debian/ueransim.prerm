@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+
+# Stop the running instances on removal, but not on upgrade.
+if [ "$1" = "remove" ] && [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
+    systemctl stop 'nr-gnb@*.service' 'nr-ue@*.service' >/dev/null 2>&1 || true
+fi
+
+#DEBHELPER#
+
+exit 0

@@ -1,0 +1,17 @@
+Source: ueransim
+Section: net
+Priority: optional
+Maintainer: Gaëtan Ferez <gaetan@ferez.fr>
+Build-Depends: debhelper-compat (= 13), cmake, libsctp-dev
+Standards-Version: 4.6.2
+Rules-Requires-Root: no
+Homepage: https://github.com/aligungr/UERANSIM
+
+Package: ueransim
+Architecture: linux-any
+Depends: ${shlibs:Depends}, ${misc:Depends}, iproute2
+Description: 5G UE and RAN (gNodeB) simulator
+ UERANSIM simulates 5G user equipment (nr-ue) and a gNodeB (nr-gnb). They
+ connect to a 5G core network over N2 (NGAP over SCTP) and N3 (GTP-U), and
+ the radio link between them is simulated over UDP (RLS). nr-cli sends
+ commands to the running instances.

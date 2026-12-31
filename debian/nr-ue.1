@@ -1,0 +1,43 @@
+.TH NR-UE 1 "December 2026" "UERANSIM 3.4.0" "User Commands"
+.SH NAME
+nr-ue \- 5G UE simulator
+.SH SYNOPSIS
+.B nr-ue
+.B \-c
+.I config-file
+.RB [ \-i
+.IR imsi ]
+.RB [ \-n
+.IR count ]
+.RB [ \-t
+.IR tempo ]
+.RB [ \-l ]
+.RB [ \-r ]
+.SH DESCRIPTION
+.B nr-ue
+simulates one or more UEs that attach through the gNodeBs of nr-gnb. Each
+PDU session gets a TUN interface, which can be in its own network namespace
+(see useNamespace in the configuration file). Needs root.
+.SH OPTIONS
+.TP
+.BI \-c " config-file" "\fR, \fP\-\-config " config-file
+Configuration file (YAML); examples in /usr/share/ueransim/examples.
+.TP
+.BI \-i " imsi" "\fR, \fP\-\-imsi " imsi
+Use this IMSI instead of the configured one.
+.TP
+.BI \-n " count" "\fR, \fP\-\-num\-of\-UE " count
+Simulate count UEs, from the given IMSI on.
+.TP
+.BI \-t " tempo" "\fR, \fP\-\-tempo " tempo
+Delay in milliseconds between the starts of the UEs.
+.TP
+.BR \-l ", " \-\-disable\-cmd
+Disable the command interface of this instance (nr-cli).
+.TP
+.BR \-r ", " \-\-no\-routing\-config
+Do not configure routes for the TUN interfaces.
+.SH SEE ALSO
+.BR nr-gnb (1),
+.BR nr-cli (1),
+.BR nr-binder (1)

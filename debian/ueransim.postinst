@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+# debhelper does nothing for template units, so reload systemd here. Running instances are not restarted.
+if [ "$1" = "configure" ] || [ "$1" = "abort-upgrade" ] || [ "$1" = "abort-deconfigure" ] || [ "$1" = "abort-remove" ] ; then
+    if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
+        systemctl --system daemon-reload >/dev/null || true
+    fi
+fi
+
+#DEBHELPER#
+
+exit 0

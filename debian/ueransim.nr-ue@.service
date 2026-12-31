@@ -1,0 +1,17 @@
+[Unit]
+Description=UERANSIM UE %i
+Documentation=man:nr-ue(1)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/ueransim/%i.yaml
+
+[Service]
+Type=simple
+# Root is needed for the TUN interfaces and network namespaces.
+ExecStart=/usr/bin/nr-ue -c /etc/ueransim/%i.yaml
+Restart=on-failure
+RestartSec=2s
+# Do not use PrivateTmp: nr-cli finds the instances with /tmp/UERANSIM.proc-table.
+
+[Install]
+WantedBy=multi-user.target

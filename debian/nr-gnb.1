@@ -1,0 +1,24 @@
+.TH NR-GNB 1 "December 2026" "UERANSIM 3.4.0" "User Commands"
+.SH NAME
+nr-gnb \- 5G gNodeB simulator
+.SH SYNOPSIS
+.B nr-gnb
+.B \-c
+.I config-file
+.RB [ \-l ]
+.SH DESCRIPTION
+.B nr-gnb
+simulates a gNodeB: it connects to the AMFs of the configuration over N2
+(NGAP over SCTP), carries user plane traffic over N3 (GTP-U) and serves the
+UEs of nr-ue over a simulated radio link (RLS, UDP port 4997).
+.SH OPTIONS
+.TP
+.BI \-c " config-file" "\fR, \fP\-\-config " config-file
+Configuration file (YAML); examples in /usr/share/ueransim/examples.
+.TP
+.BR \-l ", " \-\-disable\-cmd
+Disable the command interface of this instance (nr-cli).
+.SH SEE ALSO
+.BR nr-ue (1),
+.BR nr-cli (1),
+/usr/share/doc/ueransim/README.Debian

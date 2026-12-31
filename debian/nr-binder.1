@@ -1,0 +1,14 @@
+.TH NR-BINDER 1 "December 2026" "UERANSIM 3.4.0" "User Commands"
+.SH NAME
+nr-binder \- run a program bound to a PDU session's address
+.SH SYNOPSIS
+.B nr-binder
+.I address
+.I program
+.RI [ argument ...]
+.SH DESCRIPTION
+.B nr-binder
+runs the program with its sockets bound to the given address, through a
+preloaded library (/usr/lib/ueransim/libdevbnd.so).
+.SH SEE ALSO
+.BR nr-ue (1)

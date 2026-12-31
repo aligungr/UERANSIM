@@ -1,0 +1,34 @@
+.TH NR-CLI 1 "December 2026" "UERANSIM 3.4.0" "User Commands"
+.SH NAME
+nr-cli \- command interface of the UERANSIM nodes
+.SH SYNOPSIS
+.B nr-cli
+.I node
+.RB [ \-e
+.IR command ]
+.br
+.B nr-cli
+.B \-\-dump
+.SH DESCRIPTION
+.B nr-cli
+sends commands to a running nr-gnb or nr-ue instance of the same host and
+network namespace, such as
+.B status
+or
+.BR ps-list .
+Use the command
+.B commands
+to list them.
+Without
+.BR \-e ,
+it opens an interactive shell.
+.SH OPTIONS
+.TP
+.BR \-d ", " \-\-dump
+List the running nodes.
+.TP
+.BI \-e " command" "\fR, \fP\-\-exec " command
+Execute the command and exit.
+.SH SEE ALSO
+.BR nr-gnb (1),
+.BR nr-ue (1)
