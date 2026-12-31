@@ -1,0 +1,44 @@
+UERANSIM for Debian
+===================
+
+Instances
+---------
+
+Each instance reads its configuration from /etc/ueransim/<name>.yaml. Some
+examples are available in /usr/share/ueransim/examples/:
+
+    cp /usr/share/ueransim/examples/open5gs-gnb.yaml /etc/ueransim/gnb1.yaml
+    systemctl start nr-gnb@gnb1
+    cp /usr/share/ueransim/examples/open5gs-ue.yaml /etc/ueransim/ue1.yaml
+    systemctl start nr-ue@ue1
+
+    nr-cli --dump
+    nr-cli <node> -e status
+
+The package does not enable or start any instance.
+
+nr-ue runs as root, because it creates TUN interfaces and network
+namespaces.
+
+nr-binder <address> <program> runs a program with its sockets bound to the
+address of a PDU session.
+
+Upgrades
+--------
+
+Running instances are not restarted during an upgrade, since this would drop
+the sessions of the UEs. They keep using the old version until you restart
+them:
+
+    systemctl restart 'nr-gnb@*' 'nr-ue@*'
+
+An instance that fails after the upgrade is restarted by systemd with the
+new version. Restart the gNodeB and its UEs together, so that they all use
+the same version.
+
+Removal
+-------
+
+Removing the package stops all the instances. Purging it also removes the
+links of the instances you enabled, but not your files in /etc/ueransim and
+/etc/systemd/system.

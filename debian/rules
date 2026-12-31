@@ -1,0 +1,31 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+# Same as the upstream Release build: no assertions.
+export DEB_CPPFLAGS_MAINT_APPEND = -DNDEBUG
+
+B = obj-$(DEB_HOST_GNU_TYPE)
+
+%:
+	dh $@ --buildsystem=cmake
+
+override_dh_auto_configure:
+	dh_auto_configure -- -DBUILD_TESTS=ON
+
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	cd $(B) && ctest --output-on-failure --no-tests=error -j$(or $(patsubst parallel=%,%,$(filter parallel=%,$(DEB_BUILD_OPTIONS))),1)
+endif
+
+override_dh_auto_install:
+	install -D -m 0755 $(B)/nr-gnb debian/ueransim/usr/bin/nr-gnb
+	install -D -m 0755 $(B)/nr-ue debian/ueransim/usr/bin/nr-ue
+	install -D -m 0755 $(B)/nr-cli debian/ueransim/usr/bin/nr-cli
+	install -D -m 0644 $(B)/libdevbnd.so debian/ueransim/usr/lib/ueransim/libdevbnd.so
+	install -D -m 0755 debian/nr-binder debian/ueransim/usr/bin/nr-binder
+	install -d debian/ueransim/usr/share/ueransim/examples
+	install -m 0644 config/*.yaml debian/ueransim/usr/share/ueransim/examples/
+
+override_dh_installsystemd:
+	dh_installsystemd --no-enable --no-start --no-stop-on-upgrade --name=nr-gnb@
+	dh_installsystemd --no-enable --no-start --no-stop-on-upgrade --name=nr-ue@

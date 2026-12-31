@@ -1,0 +1,16 @@
+#!/bin/sh
+# Checks that the units are valid, and not enabled by the package.
+set -e
+for unit in nr-gnb@.service nr-ue@.service; do
+    test -f "/usr/lib/systemd/system/$unit" || test -f "/lib/systemd/system/$unit"
+done
+if ! out=$(systemd-analyze verify nr-gnb@test.service nr-ue@test.service 2>&1); then
+    echo "$out"
+    exit 1
+fi
+echo "$out"
+if [ -d /run/systemd/system ]; then
+    test "$(systemctl is-enabled nr-gnb@test.service 2>&1)" != "enabled"
+    test "$(systemctl is-enabled nr-ue@test.service 2>&1)" != "enabled"
+fi
+echo "units: ok"

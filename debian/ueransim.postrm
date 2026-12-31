@@ -1,0 +1,32 @@
+#!/bin/sh
+set -e
+
+# Removes the links of the enabled instances, if they point to the units of this package.
+purge_instance_links() {
+    for link in "${DPKG_ROOT:-}"/etc/systemd/system/*.wants/nr-gnb@?*.service \
+                "${DPKG_ROOT:-}"/etc/systemd/system/*.wants/nr-ue@?*.service \
+                "${DPKG_ROOT:-}"/etc/systemd/system/*.requires/nr-gnb@?*.service \
+                "${DPKG_ROOT:-}"/etc/systemd/system/*.requires/nr-ue@?*.service; do
+        [ -L "$link" ] || continue
+        case "$(readlink "$link")" in
+            /lib/systemd/system/nr-gnb@.service|/usr/lib/systemd/system/nr-gnb@.service|\
+            /lib/systemd/system/nr-ue@.service|/usr/lib/systemd/system/nr-ue@.service)
+                rm -f "$link"
+                ;;
+        esac
+    done
+}
+
+if [ "$1" = "purge" ]; then
+    purge_instance_links
+fi
+
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+    if [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ]; then
+        systemctl --system daemon-reload >/dev/null || true
+    fi
+fi
+
+#DEBHELPER#
+
+exit 0

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Usage: nr-binder <address> <program> [argument...]
+# Same as tools/nr-binder, but uses the installed library.
+if [ -z "$1" ]; then
+    echo "No IP address supplied" >&2
+    exit 1
+fi
+addr=$1
+shift
+LD_PRELOAD=/usr/lib/ueransim/libdevbnd.so UE_BIND_ADDR=$addr exec "$@"

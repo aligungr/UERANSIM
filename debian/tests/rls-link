@@ -1,0 +1,19 @@
+#!/bin/sh
+# Checks that a UE finds the gNB with the example configurations. No core network is needed.
+set -e
+cd "$AUTOPKGTEST_TMP"
+EX=/usr/share/ueransim/examples
+nr-gnb -c "$EX/custom-gnb.yaml" >gnb.log 2>&1 &
+GNB=$!
+UE=
+cleanup() { kill $UE $GNB 2>/dev/null || true; }
+trap cleanup EXIT
+sleep 1
+nr-ue -c "$EX/custom-ue.yaml" >ue.log 2>&1 &
+UE=$!
+sleep 4
+kill -0 $UE
+kill -0 $GNB
+grep -q "new signal detected" gnb.log
+nr-cli --dump | grep -q imsi
+echo "rls-link: ok"

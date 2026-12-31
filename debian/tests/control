@@ -1,0 +1,11 @@
+Tests: smoke
+Depends: @
+Restrictions: superficial
+
+Tests: rls-link
+Depends: @
+Restrictions: needs-root, allow-stderr
+
+Tests: units
+Depends: @, systemd
+Restrictions: allow-stderr

@@ -1,0 +1,16 @@
+[Unit]
+Description=UERANSIM gNodeB %i
+Documentation=man:nr-gnb(1)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/ueransim/%i.yaml
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/nr-gnb -c /etc/ueransim/%i.yaml
+Restart=on-failure
+RestartSec=2s
+# Do not use PrivateTmp: nr-cli finds the instances with /tmp/UERANSIM.proc-table.
+
+[Install]
+WantedBy=multi-user.target
